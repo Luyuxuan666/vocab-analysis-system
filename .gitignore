@@ -1,0 +1,6 @@
+# Dev-C++ / MinGW build products
+*.exe
+*.o
+Makefile.win
+*.layout
+build/
