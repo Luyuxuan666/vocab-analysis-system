@@ -51,3 +51,65 @@ void record_destroy(Record *record)
     free(record->text);
     free(record);
 }
+
+int list_append(Record **head, Record *node)
+{
+    Record *tail;
+
+    if (head == NULL || node == NULL) {
+        return 0;
+    }
+    node->next = NULL;
+    if (*head == NULL) {
+        *head = node;
+        return 1;
+    }
+    tail = *head;
+    while (tail->next != NULL) {
+        tail = tail->next;
+    }
+    tail->next = node;
+    return 1;
+}
+
+Record *list_find_by_id(Record *head, int id)
+{
+    Record *current = head;
+
+    while (current != NULL) {
+        if (current->id == id) {
+            return current;
+        }
+        current = current->next;
+    }
+    return NULL;
+}
+
+int list_count(const Record *head)
+{
+    int count = 0;
+    const Record *current = head;
+
+    while (current != NULL) {
+        ++count;
+        current = current->next;
+    }
+    return count;
+}
+
+void list_free(Record **head)
+{
+    Record *current;
+    Record *next;
+
+    if (head == NULL) {
+        return;
+    }
+    current = *head;
+    while (current != NULL) {
+        next = current->next;
+        record_destroy(current);
+        current = next;
+    }
+    *head = NULL;
+}

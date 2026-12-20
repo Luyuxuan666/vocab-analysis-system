@@ -9,4 +9,16 @@ Record *record_create(int id, const char *text);
 /* 释放结点及其独占的原文内存。 */
 void record_destroy(Record *record);
 
+/* 把一个已创建的结点接到链表尾部；成功返回1，参数不合法返回0。 */
+int list_append(Record **head, Record *node);
+
+/* 按编号查找；找到返回结点地址，找不到返回NULL。 */
+Record *list_find_by_id(Record *head, int id);
+
+/* 返回链表中结点的个数。 */
+int list_count(const Record *head);
+
+/* 释放整条链表并把头指针置为NULL。 */
+void list_free(Record **head);
+
 #endif
