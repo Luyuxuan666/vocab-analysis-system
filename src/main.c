@@ -1,4 +1,5 @@
 #include <stdio.h>
+#include <string.h>
 
 #include "list.h"
 
@@ -29,6 +30,42 @@ static void print_ids(const Record *head)
         current = current->next;
     }
     printf(" | count=%d\n", list_count(head));
+}
+
+static void test_set_text(void)
+{
+    Record *record = record_create(5, "Old text");
+    int ok;
+
+    printf("\n==== Safely replace text ====\n");
+    if (record == NULL) {
+        printf("Failed to create a record.\n");
+        return;
+    }
+
+    printf("before: %s\n", record->text);
+    ok = record_set_text(record, "A new, longer text!");
+    printf("replace with longer text -> %d\n", ok);
+    printf("after: %s\n", record->text);
+
+    ok = record_set_text(record, "A");
+    printf("replace with shorter text -> %d\n", ok);
+    printf("after: %s\n", record->text);
+
+    ok = record_set_text(record, "");
+    printf("replace with empty text -> %d\n", ok);
+    printf("empty text length: %lu\n", (unsigned long)strlen(record->text));
+
+    ok = record_set_text(record, "Keep this");
+    printf("set valid text -> %d\n", ok);
+    ok = record_set_text(record, NULL);
+    printf("replace with NULL -> %d, text kept: %s\n", ok, record->text);
+
+    ok = record_set_text(NULL, "anything");
+    printf("replace on NULL record -> %d\n", ok);
+
+    record_destroy(record);
+    printf("Record destroyed successfully.\n");
 }
 
 int main(void)
@@ -79,5 +116,6 @@ int main(void)
     list_free(&head);
     printf("after list_free: head is NULL: %s\n",
            head == NULL ? "yes" : "no");
+    test_set_text();
     return 0;
 }

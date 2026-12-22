@@ -43,6 +43,22 @@ Record *record_create(int id, const char *text)
     return node;
 }
 
+int record_set_text(Record *record, const char *new_text)
+{
+    char *replacement;
+
+    if (record == NULL || new_text == NULL) {
+        return 0;
+    }
+    replacement = copy_string(new_text);
+    if (replacement == NULL) {
+        return 0;
+    }
+    free(record->text);
+    record->text = replacement;
+    return 1;
+}
+
 void record_destroy(Record *record)
 {
     if (record == NULL) {

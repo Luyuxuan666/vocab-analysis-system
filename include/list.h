@@ -9,6 +9,9 @@ Record *record_create(int id, const char *text);
 /* 释放结点及其独占的原文内存。 */
 void record_destroy(Record *record);
 
+/* 安全替换结点正文；成功返回1，失败返回0并保留旧正文。 */
+int record_set_text(Record *record, const char *new_text);
+
 /* 把一个已创建的结点接到链表尾部；成功返回1，参数不合法返回0。 */
 int list_append(Record **head, Record *node);
 
