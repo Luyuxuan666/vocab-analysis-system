@@ -16,45 +16,68 @@ static int add_new_record(Record **head, int id, const char *text)
     return 1;
 }
 
+static void print_ids(const Record *head)
+{
+    const Record *current = head;
+
+    printf("ids:");
+    if (current == NULL) {
+        printf(" (empty)");
+    }
+    while (current != NULL) {
+        printf(" %d", current->id);
+        current = current->next;
+    }
+    printf(" | count=%d\n", list_count(head));
+}
+
 int main(void)
 {
     Record *head = NULL;
-    Record *found;
-    Record *current;
-    int ids[] = {1, 2, 8};
-    const char *texts[] = {"Hello", "Linked list", "bye"};
+    int ids[] = {1, 2, 8, 10};
+    int result;
     int i;
 
-    for (i = 0; i < 3; ++i) {
-        if (!add_new_record(&head, ids[i], texts[i])) {
+    result = list_delete_by_id(&head, 1);
+    printf("delete from empty list -> %d\n", result);
+    print_ids(head);
+
+    for (i = 0; i < 4; ++i) {
+        if (!add_new_record(&head, ids[i], "test")) {
             printf("Failed to add a record.\n");
             list_free(&head);
             return 1;
         }
     }
+    printf("after inserts:\n");
+    print_ids(head);
 
-    printf("count after inserts = %d\n", list_count(head));
+    result = list_delete_by_id(&head, 1);
+    printf("delete head id=1 -> %d\n", result);
+    print_ids(head);
 
-    for (i = 0; i < 4; ++i) {
-        int wanted = (i < 3) ? ids[i] : 99;
-        found = list_find_by_id(head, wanted);
-        if (found != NULL) {
-            printf("find %d -> %s\n", wanted, found->text);
-        } else {
-            printf("find %d -> not found\n", wanted);
-        }
-    }
+    result = list_delete_by_id(&head, 8);
+    printf("delete middle id=8 -> %d\n", result);
+    print_ids(head);
 
-    printf("order:");
-    current = head;
-    while (current != NULL) {
-        printf(" %d", current->id);
-        current = current->next;
-    }
-    printf("\n");
+    result = list_delete_by_id(&head, 10);
+    printf("delete tail id=10 -> %d\n", result);
+    print_ids(head);
+
+    result = list_delete_by_id(&head, 99);
+    printf("delete missing id=99 -> %d\n", result);
+    print_ids(head);
+
+    result = list_delete_by_id(&head, 2);
+    printf("delete only node id=2 -> %d\n", result);
+    print_ids(head);
+
+    result = list_delete_by_id(&head, 2);
+    printf("delete again id=2 -> %d\n", result);
+    print_ids(head);
 
     list_free(&head);
-    printf("count after free = %d\n", list_count(head));
-    printf("head is NULL: %s\n", head == NULL ? "yes" : "no");
+    printf("after list_free: head is NULL: %s\n",
+           head == NULL ? "yes" : "no");
     return 0;
 }

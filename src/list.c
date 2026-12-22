@@ -113,3 +113,25 @@ void list_free(Record **head)
     }
     *head = NULL;
 }
+
+int list_delete_by_id(Record **head, int id)
+{
+    Record **link;
+    Record *target;
+
+    if (head == NULL) {
+        return 0;
+    }
+    link = head;
+    while (*link != NULL) {
+        if ((*link)->id == id) {
+            target = *link;
+            *link = target->next;
+            target->next = NULL;
+            record_destroy(target);
+            return 1;
+        }
+        link = &((*link)->next);
+    }
+    return 0;
+}

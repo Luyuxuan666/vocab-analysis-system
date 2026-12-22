@@ -21,4 +21,7 @@ int list_count(const Record *head);
 /* 释放整条链表并把头指针置为NULL。 */
 void list_free(Record **head);
 
+/* 按编号删除结点；成功返回1，未找到或参数不合法返回0。 */
+int list_delete_by_id(Record **head, int id);
+
 #endif
