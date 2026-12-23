@@ -4,6 +4,8 @@
 
 #include "crud_ui.h"
 #include "list.h"
+#include "stats.h"
+#include "text_analysis.h"
 
 #define INPUT_BUFFER_SIZE 128
 
@@ -121,9 +123,6 @@ int main(void)
             case 4:
             case 5:
             case 6:
-            case 7:
-            case 8:
-            case 9:
             case 10:
                 print_not_integrated();
                 break;
@@ -134,6 +133,31 @@ int main(void)
                 CrudStatus query_status = crud_query_by_id(head, stdin, stdout);
 
                 if (query_status == CRUD_STATUS_INPUT_CLOSED) {
+                    printf("\nInput closed. Exiting.\n");
+                    running = 0;
+                }
+                break;
+            }
+            case 7: {
+                StatsCommandStatus sort_status =
+                    stats_command_sort(&head, stdin, stdout);
+
+                if (sort_status == STATS_COMMAND_STATUS_OK) {
+                    (void)crud_show_all(head, stdout);
+                } else if (sort_status == STATS_COMMAND_STATUS_INPUT_CLOSED) {
+                    printf("\nInput closed. Exiting.\n");
+                    running = 0;
+                }
+                break;
+            }
+            case 8:
+                (void)stats_command_summary(head, stdout);
+                break;
+            case 9: {
+                TextAnalysisStatus analysis_status =
+                    text_analysis_command(stdin, stdout);
+
+                if (analysis_status == TEXT_ANALYSIS_STATUS_INPUT_CLOSED) {
                     printf("\nInput closed. Exiting.\n");
                     running = 0;
                 }
