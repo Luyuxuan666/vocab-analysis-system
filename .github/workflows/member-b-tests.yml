@@ -1,0 +1,78 @@
+name: Member B tests
+
+on:
+  push:
+    paths:
+      - ".github/workflows/member-b-tests.yml"
+      - "include/record.h"
+      - "include/list.h"
+      - "include/crud_ui.h"
+      - "include/text_analysis.h"
+      - "include/stats.h"
+      - "src/list.c"
+      - "src/crud_ui.c"
+      - "src/text_analysis.c"
+      - "src/stats.c"
+      - "src/main.c"
+      - "tests/test_text_analysis.c"
+      - "tests/test_stats.c"
+  pull_request:
+    paths:
+      - ".github/workflows/member-b-tests.yml"
+      - "include/record.h"
+      - "include/list.h"
+      - "include/crud_ui.h"
+      - "include/text_analysis.h"
+      - "include/stats.h"
+      - "src/list.c"
+      - "src/crud_ui.c"
+      - "src/text_analysis.c"
+      - "src/stats.c"
+      - "src/main.c"
+      - "tests/test_text_analysis.c"
+      - "tests/test_stats.c"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  gcc-c99-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Show compiler version
+        run: gcc --version | head -n 1
+
+      - name: Build and run text-analysis tests
+        run: |
+          mkdir -p build
+          gcc -std=c99 -Wall -Wextra -Wpedantic -Werror -O2 -Iinclude \
+            tests/test_text_analysis.c src/text_analysis.c \
+            -o build/test_text_analysis
+          ./build/test_text_analysis
+
+      - name: Build and run statistics tests
+        run: |
+          gcc -std=c99 -Wall -Wextra -Wpedantic -Werror -O2 -Iinclude \
+            tests/test_stats.c src/stats.c src/text_analysis.c src/list.c \
+            -o build/test_stats
+          ./build/test_stats
+
+      - name: Build complete console program
+        run: |
+          gcc -std=c99 -Wall -Wextra -Wpedantic -Werror -O2 -Iinclude \
+            src/main.c src/list.c src/crud_ui.c src/text_analysis.c src/stats.c \
+            -o build/vocab_analysis
+
+      - name: Smoke-test menus 8 and 9 through main
+        run: |
+          printf '9\nHello, world! 2 books.\n8\n0\n' \
+            | ./build/vocab_analysis > build/menu_smoke.out
+          grep -F 'Uppercase letters (A-Z): 1' build/menu_smoke.out
+          grep -F 'Lowercase letters (a-z): 14' build/menu_smoke.out
+          grep -F 'Words (runs of ASCII letters): 3' build/menu_smoke.out
+          grep -F 'Swap-case output: hELLO, WORLD! 2 BOOKS.' build/menu_smoke.out
+          grep -F 'No records. Statistics unavailable.' build/menu_smoke.out
