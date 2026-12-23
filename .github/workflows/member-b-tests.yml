@@ -76,3 +76,39 @@ jobs:
           grep -F 'Words (runs of ASCII letters): 3' build/menu_smoke.out
           grep -F 'Swap-case output: hELLO, WORLD! 2 BOOKS.' build/menu_smoke.out
           grep -F 'No records. Statistics unavailable.' build/menu_smoke.out
+
+  gcc-c99-sanitizers:
+    runs-on: ubuntu-latest
+    env:
+      ASAN_OPTIONS: detect_leaks=1:halt_on_error=1
+      UBSAN_OPTIONS: halt_on_error=1:print_stacktrace=1
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Build and run text-analysis tests with ASan and UBSan
+        run: |
+          mkdir -p build/sanitized
+          gcc -std=c99 -Wall -Wextra -Wpedantic -Werror -g -O1 \
+            -fsanitize=address,undefined -fno-omit-frame-pointer -Iinclude \
+            tests/test_text_analysis.c src/text_analysis.c \
+            -o build/sanitized/test_text_analysis
+          ./build/sanitized/test_text_analysis
+
+      - name: Build and run statistics tests with ASan and UBSan
+        run: |
+          gcc -std=c99 -Wall -Wextra -Wpedantic -Werror -g -O1 \
+            -fsanitize=address,undefined -fno-omit-frame-pointer -Iinclude \
+            tests/test_stats.c src/stats.c src/text_analysis.c src/list.c \
+            -o build/sanitized/test_stats
+          ./build/sanitized/test_stats
+
+      - name: Run menus 8 and 9 smoke test with ASan and UBSan
+        run: |
+          gcc -std=c99 -Wall -Wextra -Wpedantic -Werror -g -O1 \
+            -fsanitize=address,undefined -fno-omit-frame-pointer -Iinclude \
+            src/main.c src/list.c src/crud_ui.c src/text_analysis.c src/stats.c \
+            -o build/sanitized/vocab_analysis
+          printf '9\nHello, world! 2 books.\n8\n0\n' \
+            | ./build/sanitized/vocab_analysis > build/sanitized/menu_smoke.out
+          grep -F 'Swap-case output: hELLO, WORLD! 2 BOOKS.' build/sanitized/menu_smoke.out
