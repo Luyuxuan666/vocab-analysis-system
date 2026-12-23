@@ -180,6 +180,7 @@ flowchart TD
 - 实际执行：GitHub Actions `ubuntu-latest`，GCC 15.2.0；同一组严格警告选项。
 - 执行提交：`12d4b31`；运行 [51358542434](https://github.com/Luyuxuan666/vocab-analysis-system/actions/runs/51358542434)，最终状态 `completed / success`。
 - 说明：当前自动化 Windows 环境的应用控制策略阻止直接执行新生成的 `.exe`（`WinError 4551`）；本地只确认编译链接成功，不记为运行通过。远程工作流实际编译并执行两套测试和菜单烟雾测试，日志出现两条 `PASS`。这不是伪造的无依据截图。
+- 加强验证：提交 `4a3722e` 又增加 `gcc-c99-sanitizers` 作业，以 AddressSanitizer 和 UndefinedBehaviorSanitizer 重新编译并执行两套测试及完整主程序烟雾路径；运行 [51359235141](https://github.com/Luyuxuan666/vocab-analysis-system/actions/runs/51359235141) 最终 `completed / success`，两个作业全部成功，实际日志再次出现两条 `PASS`，未见 sanitizer 报错。
 
 ### 7.2 文本分析测试
 

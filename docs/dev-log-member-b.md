@@ -82,3 +82,9 @@
 - 成员B负责的代码、测试、设计说明和真实开发日志已提交到 `feature/member-b-text-stats` 分支并推送到 GitHub。
 - 截至本日志提交前，共 6 笔本分支独立提交（设计、文本分析、统计排序、菜单接入、README、CI），作者均为 `zzc063`，时间均为真实操作时间；本日志本身形成第 7 笔提交。
 - 仍需后续真实完成：与文件加载/保存、增加/删除/修改分支整合后在完整数据上手工测试排序和汇总，补充运行截图与报告章节，录制个人讲解视频。过程性要求中的“至少6次提交且分布在至少3个真实日期”当前只满足提交次数，不满足3个日期，不能通过补写历史日期解决。
+
+### 7. 补充：报告素材与内存检测（22:42–22:43）
+
+- 形成 `docs/report-member-b-draft.md`（提交 `9887cbd`），整理可并入正式 Word 的接口表、算法步骤、调用关系、测试记录和总结；其中明确标注属于草稿，联调截图和5个真实程序 bug 仍需后续补齐。
+- 给工作流增加 `gcc-c99-sanitizers` 作业（提交 `4a3722e`），用 `-fsanitize=address,undefined` 重新编译文本分析测试、统计排序测试以及完整主程序，在启用地址检测、未定义行为检测和泄漏检测的情况下执行相同用例及菜单8/9烟雾路径。
+- 运行 [51359235141](https://github.com/Luyuxuan666/vocab-analysis-system/actions/runs/51359235141) 的最终状态为 `completed / success`，两个作业均成功；实际日志再次出现 `PASS: text analysis tests`、`PASS: statistics and stable-sort tests`，且没有 AddressSanitizer 或 UndefinedBehaviorSanitizer 报错。该结果只说明已覆盖用例在这些检测器下未发现问题，不等同于形式化证明所有可能输入都内存安全。
