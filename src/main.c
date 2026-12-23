@@ -2,6 +2,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "crud_ui.h"
 #include "list.h"
 
 #define INPUT_BUFFER_SIZE 128
@@ -89,16 +90,16 @@ static void print_not_integrated(void)
 
 int main(void)
 {
+    Record *head = NULL;
     int running = 1;
 
-    printf("Word Statistics Manager - M2 menu prototype\n");
-    printf("Other members' modules are not integrated yet.\n");
+    printf("Word Statistics Manager\n");
 
     while (running) {
         int choice = -1;
         int status;
 
-        print_menu(list_count(NULL));
+        print_menu(list_count(head));
         printf("Enter your choice: ");
         fflush(stdout);
 
@@ -117,7 +118,6 @@ int main(void)
                 running = 0;
                 break;
             case 1:
-            case 2:
             case 3:
             case 4:
             case 5:
@@ -128,12 +128,16 @@ int main(void)
             case 10:
                 print_not_integrated();
                 break;
+            case 2:
+                (void)crud_show_all(head, stdout);
+                break;
             default:
                 printf("Invalid choice.\n");
                 break;
         }
     }
 
+    list_free(&head);
     printf("Program ended.\n");
     return 0;
 }

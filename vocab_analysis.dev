@@ -27,9 +27,10 @@ Folders=
 IncludeVersionInfo=0
 SupportXPThemes=0
 CompilerSet=MinGW GCC 4.9.2 64-bit
-UnitCount=2
+UnitCount=3
 Unit1=src\main.c
 Unit2=src\list.c
+Unit3=src\crud_ui.c
 
 [Unit1]
 FileName=src\main.c
@@ -41,6 +42,14 @@ BuildCmd=
 
 [Unit2]
 FileName=src\list.c
+Compile=1
+Link=1
+Priority=1000
+OverrideBuildCmd=0
+BuildCmd=
+
+[Unit3]
+FileName=src\crud_ui.c
 Compile=1
 Link=1
 Priority=1000
