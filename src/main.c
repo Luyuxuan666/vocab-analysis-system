@@ -1,155 +1,139 @@
+#include <ctype.h>
 #include <stdio.h>
-#include <limits.h>
 #include <string.h>
 
 #include "list.h"
 
-static int add_new_record(Record **head, int id, const char *text)
-{
-    Record *node = record_create(id, text);
+#define INPUT_BUFFER_SIZE 128
 
-    if (node == NULL) {
+static void print_menu(int record_count)
+{
+    printf("\n================ WORD STATISTICS MANAGER ================\n");
+    printf(" Records in memory: %d\n", record_count);
+    printf("---------------------------------------------------------\n");
+    printf("  1. Load records from a file\n");
+    printf("  2. Display all records\n");
+    printf("  3. Query a record by ID\n");
+    printf("  4. Add a text record\n");
+    printf("  5. Delete a record by ID\n");
+    printf("  6. Modify a record's text\n");
+    printf("  7. Sort records\n");
+    printf("  8. Show statistics summary\n");
+    printf("  9. Analyze an arbitrary line\n");
+    printf(" 10. Save records to a file\n");
+    printf("  0. Exit\n");
+    printf("=========================================================\n");
+}
+
+/*
+ * 读取并严格解析菜单编号。
+ * 返回1：成功，结果存入 *choice；返回0：输入结束；返回-1：输入非法。
+ */
+static int read_menu_choice(int *choice)
+{
+    char buffer[INPUT_BUFFER_SIZE];
+    char *start;
+    char *end;
+    char *tail;
+    int value = 0;
+
+    if (fgets(buffer, sizeof(buffer), stdin) == NULL) {
         return 0;
     }
-    if (!list_append(head, node)) {
-        record_destroy(node);
-        return 0;
+
+    /* 一行太长时丢弃本行剩余字符，整行按非法输入处理。 */
+    if (strchr(buffer, '\n') == NULL && !feof(stdin)) {
+        int ch;
+        while ((ch = getchar()) != '\n' && ch != EOF) {
+        }
+        return -1;
     }
+
+    start = buffer;
+    while (*start != '\0' && isspace((unsigned char)*start)) {
+        ++start;
+    }
+    if (*start == '\0') {
+        return -1;
+    }
+
+    end = start;
+    while (*end != '\0' && !isspace((unsigned char)*end)) {
+        if (*end < '0' || *end > '9') {
+            return -1;
+        }
+        value = value * 10 + (*end - '0');
+        if (value > 10) {
+            return -1;
+        }
+        ++end;
+    }
+
+    tail = end;
+    while (*tail != '\0' && isspace((unsigned char)*tail)) {
+        ++tail;
+    }
+    if (*tail != '\0') {
+        return -1;
+    }
+
+    *choice = value;
     return 1;
 }
 
-static void print_ids(const Record *head)
+static void print_not_integrated(void)
 {
-    const Record *current = head;
-
-    printf("ids:");
-    if (current == NULL) {
-        printf(" (empty)");
-    }
-    while (current != NULL) {
-        printf(" %d", current->id);
-        current = current->next;
-    }
-    printf(" | count=%d\n", list_count(head));
-}
-
-static void test_set_text(void)
-{
-    Record *record = record_create(5, "Old text");
-    int ok;
-
-    printf("\n==== Safely replace text ====\n");
-    if (record == NULL) {
-        printf("Failed to create a record.\n");
-        return;
-    }
-
-    printf("before: %s\n", record->text);
-    ok = record_set_text(record, "A new, longer text!");
-    printf("replace with longer text -> %d\n", ok);
-    printf("after: %s\n", record->text);
-
-    ok = record_set_text(record, "A");
-    printf("replace with shorter text -> %d\n", ok);
-    printf("after: %s\n", record->text);
-
-    ok = record_set_text(record, "");
-    printf("replace with empty text -> %d\n", ok);
-    printf("empty text length: %lu\n", (unsigned long)strlen(record->text));
-
-    ok = record_set_text(record, "Keep this");
-    printf("set valid text -> %d\n", ok);
-    ok = record_set_text(record, NULL);
-    printf("replace with NULL -> %d, text kept: %s\n", ok, record->text);
-
-    ok = record_set_text(NULL, "anything");
-    printf("replace on NULL record -> %d\n", ok);
-
-    record_destroy(record);
-    printf("Record destroyed successfully.\n");
-}
-
-static void test_next_id(void)
-{
-    Record *head = NULL;
-    int ids[] = {1, 2, 8};
-    int result;
-    int i;
-
-    printf("\n==== Allocate next record id ====\n");
-    result = list_next_id(head);
-    printf("empty list -> %d\n", result);
-
-    for (i = 0; i < 3; ++i) {
-        if (!add_new_record(&head, ids[i], "test")) {
-            printf("Failed to add a record.\n");
-            list_free(&head);
-            return;
-        }
-        result = list_next_id(head);
-        printf("largest id=%d -> next id=%d\n", ids[i], result);
-    }
-
-    if (!add_new_record(&head, INT_MAX, "largest possible id")) {
-        printf("Failed to add the largest-id record.\n");
-        list_free(&head);
-        return;
-    }
-    result = list_next_id(head);
-    printf("largest id=INT_MAX -> next id=%d\n", result);
-
-    list_free(&head);
+    printf("This function is planned for the next integration step "
+           "and is not available yet.\n");
 }
 
 int main(void)
 {
-    Record *head = NULL;
-    int ids[] = {1, 2, 8, 10};
-    int result;
-    int i;
+    int running = 1;
 
-    result = list_delete_by_id(&head, 1);
-    printf("delete from empty list -> %d\n", result);
-    print_ids(head);
+    printf("Word Statistics Manager - M2 menu prototype\n");
+    printf("Other members' modules are not integrated yet.\n");
 
-    for (i = 0; i < 4; ++i) {
-        if (!add_new_record(&head, ids[i], "test")) {
-            printf("Failed to add a record.\n");
-            list_free(&head);
-            return 1;
+    while (running) {
+        int choice = -1;
+        int status;
+
+        print_menu(list_count(NULL));
+        printf("Enter your choice: ");
+        fflush(stdout);
+
+        status = read_menu_choice(&choice);
+        if (status == 0) {
+            printf("\nInput closed. Exiting.\n");
+            break;
+        }
+        if (status < 0) {
+            printf("Invalid choice. Please enter a whole number from 0 to 10.\n");
+            continue;
+        }
+
+        switch (choice) {
+            case 0:
+                running = 0;
+                break;
+            case 1:
+            case 2:
+            case 3:
+            case 4:
+            case 5:
+            case 6:
+            case 7:
+            case 8:
+            case 9:
+            case 10:
+                print_not_integrated();
+                break;
+            default:
+                printf("Invalid choice.\n");
+                break;
         }
     }
-    printf("after inserts:\n");
-    print_ids(head);
 
-    result = list_delete_by_id(&head, 1);
-    printf("delete head id=1 -> %d\n", result);
-    print_ids(head);
-
-    result = list_delete_by_id(&head, 8);
-    printf("delete middle id=8 -> %d\n", result);
-    print_ids(head);
-
-    result = list_delete_by_id(&head, 10);
-    printf("delete tail id=10 -> %d\n", result);
-    print_ids(head);
-
-    result = list_delete_by_id(&head, 99);
-    printf("delete missing id=99 -> %d\n", result);
-    print_ids(head);
-
-    result = list_delete_by_id(&head, 2);
-    printf("delete only node id=2 -> %d\n", result);
-    print_ids(head);
-
-    result = list_delete_by_id(&head, 2);
-    printf("delete again id=2 -> %d\n", result);
-    print_ids(head);
-
-    list_free(&head);
-    printf("after list_free: head is NULL: %s\n",
-           head == NULL ? "yes" : "no");
-    test_set_text();
-    test_next_id();
+    printf("Program ended.\n");
     return 0;
 }
