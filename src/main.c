@@ -118,7 +118,6 @@ int main(void)
                 running = 0;
                 break;
             case 1:
-            case 3:
             case 4:
             case 5:
             case 6:
@@ -131,6 +130,15 @@ int main(void)
             case 2:
                 (void)crud_show_all(head, stdout);
                 break;
+            case 3: {
+                CrudStatus query_status = crud_query_by_id(head, stdin, stdout);
+
+                if (query_status == CRUD_STATUS_INPUT_CLOSED) {
+                    printf("\nInput closed. Exiting.\n");
+                    running = 0;
+                }
+                break;
+            }
             default:
                 printf("Invalid choice.\n");
                 break;
