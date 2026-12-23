@@ -27,4 +27,7 @@ void list_free(Record **head);
 /* 按编号删除结点；成功返回1，未找到或参数不合法返回0。 */
 int list_delete_by_id(Record **head, int id);
 
+/* 返回下一个可用编号（最大编号加1）；空表返回1，编号耗尽返回-1。 */
+int list_next_id(const Record *head);
+
 #endif

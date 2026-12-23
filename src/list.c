@@ -1,5 +1,6 @@
 #include "list.h"
 
+#include <limits.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -150,4 +151,21 @@ int list_delete_by_id(Record **head, int id)
         link = &((*link)->next);
     }
     return 0;
+}
+
+int list_next_id(const Record *head)
+{
+    int largest = 0;
+    const Record *current = head;
+
+    while (current != NULL) {
+        if (current->id > largest) {
+            largest = current->id;
+        }
+        current = current->next;
+    }
+    if (largest == INT_MAX) {
+        return -1;
+    }
+    return largest + 1;
 }

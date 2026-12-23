@@ -1,4 +1,5 @@
 #include <stdio.h>
+#include <limits.h>
 #include <string.h>
 
 #include "list.h"
@@ -68,6 +69,38 @@ static void test_set_text(void)
     printf("Record destroyed successfully.\n");
 }
 
+static void test_next_id(void)
+{
+    Record *head = NULL;
+    int ids[] = {1, 2, 8};
+    int result;
+    int i;
+
+    printf("\n==== Allocate next record id ====\n");
+    result = list_next_id(head);
+    printf("empty list -> %d\n", result);
+
+    for (i = 0; i < 3; ++i) {
+        if (!add_new_record(&head, ids[i], "test")) {
+            printf("Failed to add a record.\n");
+            list_free(&head);
+            return;
+        }
+        result = list_next_id(head);
+        printf("largest id=%d -> next id=%d\n", ids[i], result);
+    }
+
+    if (!add_new_record(&head, INT_MAX, "largest possible id")) {
+        printf("Failed to add the largest-id record.\n");
+        list_free(&head);
+        return;
+    }
+    result = list_next_id(head);
+    printf("largest id=INT_MAX -> next id=%d\n", result);
+
+    list_free(&head);
+}
+
 int main(void)
 {
     Record *head = NULL;
@@ -117,5 +150,6 @@ int main(void)
     printf("after list_free: head is NULL: %s\n",
            head == NULL ? "yes" : "no");
     test_set_text();
+    test_next_id();
     return 0;
 }
