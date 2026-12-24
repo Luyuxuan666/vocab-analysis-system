@@ -88,11 +88,57 @@ static CrudStatus read_record_id(FILE *in, FILE *out, const char *prompt, int *i
             return CRUD_STATUS_OK;
         }
         if (result == ID_PARSE_CANCELLED) {
-            fprintf(out, "Query cancelled.\n");
             return CRUD_STATUS_CANCELLED;
         }
         fprintf(out, "Invalid ID. Please enter a positive whole number, "
                      "or 0 to cancel.\n");
+    }
+}
+
+/* 读取 y/Y 或 n/N 确认；非法回答重新询问，输入结束返回 INPUT_CLOSED。 */
+static CrudStatus read_confirmation(FILE *in, FILE *out, const char *prompt)
+{
+    char buffer[CRUD_INPUT_BUFFER_SIZE];
+
+    for (;;) {
+        const char *cursor;
+        char answer;
+
+        fputs(prompt, out);
+        fflush(out);
+        if (fgets(buffer, sizeof(buffer), in) == NULL) {
+            fputc('\n', out);
+            return CRUD_STATUS_INPUT_CLOSED;
+        }
+        if (strchr(buffer, '\n') == NULL) {
+            int ch;
+
+            while ((ch = fgetc(in)) != '\n' && ch != EOF) {
+            }
+            fprintf(out, "Invalid confirmation. Please enter y or n.\n");
+            continue;
+        }
+
+        cursor = buffer;
+        while (*cursor != '\0' && isspace((unsigned char)*cursor)) {
+            ++cursor;
+        }
+        answer = *cursor;
+        if (answer == '\0') {
+            fprintf(out, "Invalid confirmation. Please enter y or n.\n");
+            continue;
+        }
+        ++cursor;
+        while (*cursor != '\0' && isspace((unsigned char)*cursor)) {
+            ++cursor;
+        }
+        if (*cursor != '\0' || (answer != 'y' && answer != 'Y' &&
+                                answer != 'n' && answer != 'N')) {
+            fprintf(out, "Invalid confirmation. Please enter y or n.\n");
+            continue;
+        }
+        return (answer == 'y' || answer == 'Y') ? CRUD_STATUS_OK
+                                                : CRUD_STATUS_CANCELLED;
     }
 }
 
@@ -200,6 +246,9 @@ CrudStatus crud_query_by_id(const Record *head, FILE *in, FILE *out)
     input_status = read_record_id(in, out,
                                   "Enter record ID (0 to cancel): ", &id);
     if (input_status != CRUD_STATUS_OK) {
+        if (input_status == CRUD_STATUS_CANCELLED) {
+            fprintf(out, "Query cancelled.\n");
+        }
         return input_status;
     }
 
@@ -266,5 +315,56 @@ CrudStatus crud_add_record(Record **head, FILE *in, FILE *out)
 
     fprintf(out, "Record added successfully.\n");
     crud_print_record(out, node);
+    return CRUD_STATUS_OK;
+}
+
+CrudStatus crud_delete_by_id(Record **head, FILE *in, FILE *out)
+{
+    CrudStatus status;
+    Record *match;
+    int id = 0;
+
+    if (head == NULL || in == NULL || out == NULL) {
+        return CRUD_STATUS_INVALID_ARGUMENT;
+    }
+    if (*head == NULL) {
+        fprintf(out, "\nNo records found. The list is empty.\n");
+        return CRUD_STATUS_NOT_FOUND;
+    }
+
+    status = read_record_id(in, out,
+                            "Enter record ID to delete (0 to cancel): ", &id);
+    if (status == CRUD_STATUS_CANCELLED) {
+        fprintf(out, "Delete cancelled. No changes were made.\n");
+        return status;
+    }
+    if (status != CRUD_STATUS_OK) {
+        return status;
+    }
+
+    match = list_find_by_id(*head, id);
+    if (match == NULL) {
+        fprintf(out, "No record found with ID %d.\n", id);
+        return CRUD_STATUS_NOT_FOUND;
+    }
+
+    fprintf(out, "\nRecord to delete:\n");
+    crud_print_record(out, match);
+    status = read_confirmation(in, out, "Delete this record? (y/n): ");
+    if (status == CRUD_STATUS_CANCELLED) {
+        fprintf(out, "Delete cancelled. No changes were made.\n");
+        return status;
+    }
+    if (status != CRUD_STATUS_OK) {
+        return status;
+    }
+
+    if (!list_delete_by_id(head, id)) {
+        fprintf(out, "\nDelete failed. The record could not be removed.\n");
+        return CRUD_STATUS_NOT_FOUND;
+    }
+
+    fprintf(out, "Record with ID %d was deleted successfully.\n", id);
+    fprintf(out, "Records remaining: %d.\n", list_count(*head));
     return CRUD_STATUS_OK;
 }

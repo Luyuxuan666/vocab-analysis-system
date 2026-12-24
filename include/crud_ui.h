@@ -43,4 +43,12 @@ CrudStatus crud_query_by_id(const Record *head, FILE *in, FILE *out);
  */
 CrudStatus crud_add_record(Record **head, FILE *in, FILE *out);
 
+/*
+ * 交互式按编号删除记录。
+ * 空表或编号不存在时返回 NOT_FOUND；输入 0 取消，输入 y/Y 确认删除，
+ * 输入 n/N 或非法确认后重新选择则保留原数据；输入结束返回 INPUT_CLOSED。
+ * 只有确认后才调用单链表删除并释放结点。
+ */
+CrudStatus crud_delete_by_id(Record **head, FILE *in, FILE *out);
+
 #endif

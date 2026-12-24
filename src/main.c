@@ -120,7 +120,6 @@ int main(void)
                 running = 0;
                 break;
             case 1:
-            case 5:
             case 6:
             case 10:
                 print_not_integrated();
@@ -141,6 +140,16 @@ int main(void)
                 CrudStatus add_status = crud_add_record(&head, stdin, stdout);
 
                 if (add_status == CRUD_STATUS_INPUT_CLOSED) {
+                    printf("\nInput closed. Exiting.\n");
+                    running = 0;
+                }
+                break;
+            }
+            case 5: {
+                CrudStatus delete_status =
+                    crud_delete_by_id(&head, stdin, stdout);
+
+                if (delete_status == CRUD_STATUS_INPUT_CLOSED) {
                     printf("\nInput closed. Exiting.\n");
                     running = 0;
                 }
