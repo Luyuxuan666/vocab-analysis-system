@@ -16,6 +16,7 @@ on:
       - "src/main.c"
       - "tests/test_text_analysis.c"
       - "tests/test_stats.c"
+      - "tests/test_member_b_integration.py"
   pull_request:
     paths:
       - ".github/workflows/member-b-tests.yml"
@@ -31,6 +32,7 @@ on:
       - "src/main.c"
       - "tests/test_text_analysis.c"
       - "tests/test_stats.c"
+      - "tests/test_member_b_integration.py"
   workflow_dispatch:
 
 permissions:
@@ -61,6 +63,15 @@ jobs:
             -o build/test_stats
           ./build/test_stats
 
+      - name: Build and run existing CRUD member tests
+        run: |
+          for name in test_crud_show_all test_crud_query test_crud_add test_crud_delete; do
+            gcc -std=c99 -Wall -Wextra -Wpedantic -Werror -O2 -Iinclude \
+              "tests/${name}.c" src/crud_ui.c src/list.c src/text_analysis.c \
+              -o "build/${name}"
+            "./build/${name}"
+          done
+
       - name: Build complete console program
         run: |
           gcc -std=c99 -Wall -Wextra -Wpedantic -Werror -O2 -Iinclude \
@@ -76,6 +87,9 @@ jobs:
           grep -F 'Words (runs of ASCII letters): 3' build/menu_smoke.out
           grep -F 'Swap-case output: hELLO, WORLD! 2 BOOKS.' build/menu_smoke.out
           grep -F 'No records. Statistics unavailable.' build/menu_smoke.out
+
+      - name: Run integrated add/sort/summary/delete session tests
+        run: python3 tests/test_member_b_integration.py build/vocab_analysis
 
   gcc-c99-sanitizers:
     runs-on: ubuntu-latest
@@ -112,3 +126,6 @@ jobs:
           printf '9\nHello, world! 2 books.\n8\n0\n' \
             | ./build/sanitized/vocab_analysis > build/sanitized/menu_smoke.out
           grep -F 'Swap-case output: hELLO, WORLD! 2 BOOKS.' build/sanitized/menu_smoke.out
+
+      - name: Run integrated member B session tests with ASan and UBSan
+        run: python3 tests/test_member_b_integration.py build/sanitized/vocab_analysis
