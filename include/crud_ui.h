@@ -11,7 +11,10 @@ typedef enum CrudStatus {
     CRUD_STATUS_NOT_FOUND = 2,
     CRUD_STATUS_CANCELLED = 3,
     CRUD_STATUS_INPUT_CLOSED = 0,
-    CRUD_STATUS_INVALID_ARGUMENT = -1
+    CRUD_STATUS_INVALID_ARGUMENT = -1,
+    CRUD_STATUS_OUT_OF_MEMORY = -2,
+    CRUD_STATUS_IO_ERROR = -3,
+    CRUD_STATUS_ID_EXHAUSTED = -4
 } CrudStatus;
 
 /*
@@ -32,5 +35,12 @@ int crud_show_all(const Record *head, FILE *out);
  * 空表或编号不存在时返回 NOT_FOUND 并输出明确提示。
  */
 CrudStatus crud_query_by_id(const Record *head, FILE *in, FILE *out);
+
+/*
+ * 交互式新增一条记录：自动分配下一个编号，读取一整行原文（可为空），
+ * 计算三项指标并尾插到链表末尾。成功返回 OK；输入结束、内存不足或
+ * 编号耗尽时返回相应状态，失败时不改变链表。
+ */
+CrudStatus crud_add_record(Record **head, FILE *in, FILE *out);
 
 #endif

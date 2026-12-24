@@ -120,7 +120,6 @@ int main(void)
                 running = 0;
                 break;
             case 1:
-            case 4:
             case 5:
             case 6:
             case 10:
@@ -133,6 +132,15 @@ int main(void)
                 CrudStatus query_status = crud_query_by_id(head, stdin, stdout);
 
                 if (query_status == CRUD_STATUS_INPUT_CLOSED) {
+                    printf("\nInput closed. Exiting.\n");
+                    running = 0;
+                }
+                break;
+            }
+            case 4: {
+                CrudStatus add_status = crud_add_record(&head, stdin, stdout);
+
+                if (add_status == CRUD_STATUS_INPUT_CLOSED) {
                     printf("\nInput closed. Exiting.\n");
                     running = 0;
                 }
