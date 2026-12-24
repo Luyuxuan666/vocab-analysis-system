@@ -88,3 +88,33 @@
 - 形成 `docs/report-member-b-draft.md`（提交 `9887cbd`），整理可并入正式 Word 的接口表、算法步骤、调用关系、测试记录和总结；其中明确标注属于草稿，联调截图和5个真实程序 bug 仍需后续补齐。
 - 给工作流增加 `gcc-c99-sanitizers` 作业（提交 `4a3722e`），用 `-fsanitize=address,undefined` 重新编译文本分析测试、统计排序测试以及完整主程序，在启用地址检测、未定义行为检测和泄漏检测的情况下执行相同用例及菜单8/9烟雾路径。
 - 运行 [51359235141](https://github.com/Luyuxuan666/vocab-analysis-system/actions/runs/51359235141) 的最终状态为 `completed / success`，两个作业均成功；实际日志再次出现 `PASS: text analysis tests`、`PASS: statistics and stable-sort tests`，且没有 AddressSanitizer 或 UndefinedBehaviorSanitizer 报错。该结果只说明已覆盖用例在这些检测器下未发现问题，不等同于形式化证明所有可能输入都内存安全。
+
+## 2026-12-24
+
+### 1. 接力组员D的新增、删除代码
+
+- 刷新远端后发现 `feature/crud-interaction` 已前进到 `6e4645d`，新增 `2781b41 feat(add): 实现新增记录交互与自动编号`、`6e4645d feat(delete): 实现按编号删除的确认交互`。这两笔提交以我 12 月 23 日的 `d99f9a9` 为祖先，因此本地成员B分支可以无冲突快进整合。
+- 检查了更新的 `crud_ui.h/c` 和 `main.c`：菜单4新增时调用我的 `record_recompute(node)` 计算指标，菜单5删除需要确认，菜单7/8/9调用保持正常。新增/删除函数由组员D编写，我没有冒名改写其提交。
+- 使用本机 TDM-GCC 4.9.2 和 `-std=c99 -Wall -Wextra -Wpedantic -Werror -O2` 重新编译显示、查询、新增、删除四套测试和集成后的完整程序，全部编译链接成功。
+
+### 2. 增加真实菜单会话测试（提交 `a056f60`）
+
+新增 `tests/test_member_b_integration.py`。此前单元测试直接调用成员B函数；本次改为真正启动编译出的 `vocab_analysis`，通过标准输入逐项输入菜单编号和数据，检查输出、标准错误和退出码：
+
+1. 菜单4连续新增六条记录（含空行、中文/全角字母、混合标点）。验证自动编号 1～6、原文不被改写、新增后指标由共用分析函数计算并显示。
+2. 菜单7按词数降序，结果应为 `5,3,6,1,2,4`；其中同词数的 #3/#6 与 #1/#2 顺序保持。再独立启动一轮按小写数升序，结果为 `4,6,3,5,2,1`。
+3. 菜单8在删除前应为 6 条、大写12、小写32、总字母44、单词14、平均2.33、最多词 #5；菜单5删除 #2 并确认后剩5条，再汇总为大写11、小写23、总字母34、单词12、平均2.40、最多词仍为 #5。
+4. 菜单7选字段后在方向提示处 EOF，应输出取消并正常退出，不陷入菜单循环。
+
+### 3. 在 CI 中执行端到端联调（提交 `82b6f22`）
+
+- 工作流正常作业增加：运行组员D的 `test_crud_show_all/query/add/delete` 四套测试，再运行新的完整会话测试。
+- ASan/UBSan 作业也对消毒器构建出的完整程序运行同一份端到端测试，同时启用泄漏检测。
+- 运行 [51598521284](https://github.com/Luyuxuan666/vocab-analysis-system/actions/runs/51598521284) 最终 `completed / success`，普通和消毒器两个作业的全部步骤成功。实际日志中：
+  - 两份新集成测试日志均为 `Summary: 27 passed, 0 failed`；
+  - 组员D的测试日志为 `PASS: show-all tests`、`PASS: query tests`、`PASS: add tests`、`PASS: delete tests`；
+  - 没有 AddressSanitizer / UndefinedBehaviorSanitizer 报错。
+
+本轮验证了“菜单4新增 → `record_recompute` → 显示 → 菜单7排序 → 菜单8汇总 → 菜单5删除 → 再汇总”的实现路径，没有观察到需要修复的成员B逻辑 bug，因此没有虚构调试问题。菜单1/10文件读写和菜单6修改在该提交仍为占位功能，待对应成员合入后继续；自动化的会话输出是实际文字记录，但不能冒充在本机图片中的截图。
+
+截至 2026-12-24，我名下的真实提交已经分布在 12 月 23 日、12 月 24 日两个日期，还需至少一个后续真实日期（不能是伪造的日期）以及最终联合调试、真实程序问题和报告整合。
