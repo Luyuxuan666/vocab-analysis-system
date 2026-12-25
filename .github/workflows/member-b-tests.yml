@@ -7,10 +7,12 @@ on:
       - "include/record.h"
       - "include/list.h"
       - "include/crud_ui.h"
+      - "include/file_io.h"
       - "include/text_analysis.h"
       - "include/stats.h"
       - "src/list.c"
       - "src/crud_ui.c"
+      - "src/file_io.c"
       - "src/text_analysis.c"
       - "src/stats.c"
       - "src/main.c"
@@ -19,16 +21,19 @@ on:
       - "tests/test_crud_*.c"
       - "tests/test_crud_integration.py"
       - "tests/test_member_b_integration.py"
+      - "tests/test_file_io_integration.py"
   pull_request:
     paths:
       - ".github/workflows/member-b-tests.yml"
       - "include/record.h"
       - "include/list.h"
       - "include/crud_ui.h"
+      - "include/file_io.h"
       - "include/text_analysis.h"
       - "include/stats.h"
       - "src/list.c"
       - "src/crud_ui.c"
+      - "src/file_io.c"
       - "src/text_analysis.c"
       - "src/stats.c"
       - "src/main.c"
@@ -37,6 +42,7 @@ on:
       - "tests/test_crud_*.c"
       - "tests/test_crud_integration.py"
       - "tests/test_member_b_integration.py"
+      - "tests/test_file_io_integration.py"
   workflow_dispatch:
 
 permissions:
@@ -79,7 +85,7 @@ jobs:
       - name: Build complete console program
         run: |
           gcc -std=c99 -Wall -Wextra -Wpedantic -Werror -O2 -Iinclude \
-            src/main.c src/list.c src/crud_ui.c src/text_analysis.c src/stats.c \
+            src/main.c src/list.c src/crud_ui.c src/file_io.c src/text_analysis.c src/stats.c \
             -o build/vocab_analysis
 
       - name: Smoke-test menus 8 and 9 through main
@@ -97,6 +103,9 @@ jobs:
 
       - name: Run CRUD member end-to-end session tests
         run: python3 tests/test_crud_integration.py build/vocab_analysis
+
+      - name: Run final file I/O and whole-system session tests
+        run: python3 tests/test_file_io_integration.py build/vocab_analysis
 
   gcc-c99-sanitizers:
     runs-on: ubuntu-latest
@@ -138,7 +147,7 @@ jobs:
         run: |
           gcc -std=c99 -Wall -Wextra -Wpedantic -Werror -g -O1 \
             -fsanitize=address,undefined -fno-omit-frame-pointer -Iinclude \
-            src/main.c src/list.c src/crud_ui.c src/text_analysis.c src/stats.c \
+            src/main.c src/list.c src/crud_ui.c src/file_io.c src/text_analysis.c src/stats.c \
             -o build/sanitized/vocab_analysis
           printf '9\nHello, world! 2 books.\n8\n0\n' \
             | ./build/sanitized/vocab_analysis > build/sanitized/menu_smoke.out
@@ -149,3 +158,6 @@ jobs:
 
       - name: Run CRUD member end-to-end tests with ASan and UBSan
         run: python3 tests/test_crud_integration.py build/sanitized/vocab_analysis
+
+      - name: Run final file I/O and whole-system tests with ASan and UBSan
+        run: python3 tests/test_file_io_integration.py build/sanitized/vocab_analysis

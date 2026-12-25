@@ -1,10 +1,75 @@
-# vocab-analysis-system
+# 基于单链表的英语文本统计与管理系统
 
 C语言程序设计（强）课程设计项目仓库。
 
-当前进度：成员 B（文本分析、统计排序）与成员 D（查询及增删改交互）的模块已实现并集成；文件加载与保存（菜单 1、10）仍待集成。
+**自选场景：**面向英语学习者或教师的多行文本记录管理。每条记录保存编号、原文、大写字母数、小写字母数和单词数；核心数据全部保存在自行实现的单链表中，不使用现成链表容器。
 
-后续由小组成员补充并维护：题目与自选场景、功能范围、数据文件格式、编译运行方法、成员分工、样例数据说明。
+**当前进度：**菜单 1～10 已全部接入，文件加载/保存、显示、查询、增加、删除、修改、排序、汇总统计、任意行分析均可使用。
+
+## 功能与菜单
+
+| 菜单 | 功能 |
+|---|---|
+| 1 | 从文件加载记录；全部成功后替换内存旧数据，失败保留原数据 |
+| 2 | 显示全部记录及统计指标 |
+| 3 | 按编号查询，不存在有明确提示 |
+| 4 | 增加一条文本记录，自动编号并重算指标 |
+| 5 | 按编号确认删除 |
+| 6 | 修改原文并重算指标 |
+| 7 | 按编号、单词数、大写数或小写数稳定排序 |
+| 8 | 显示记录数、字母总数、单词总数、平均词数等汇总 |
+| 9 | 任意行分析：大小写计数、单词计数、大小写互换 |
+| 10 | 将当前链表按当前顺序保存到文件 |
+| 0 | 退出并释放整条链表 |
+
+## 编译运行
+
+完整程序由六个 `.c` 源文件组成。在仓库根目录，Windows PowerShell 可用本机 MinGW GCC：
+
+```powershell
+New-Item -ItemType Directory -Path build -Force | Out-Null
+gcc -std=c99 -Wall -Wextra -Wpedantic -O2 -Iinclude `
+  src/main.c src/list.c src/crud_ui.c src/file_io.c src/text_analysis.c src/stats.c `
+  -o build/vocab_analysis.exe
+.\build\vocab_analysis.exe
+```
+
+也可以直接用 Dev-C++ 5.11 打开根目录的 `vocab_analysis.dev`（已加入六个源文件），按 F9 编译、F10 运行。若 Dev-C++ 提示项目编译器配置改变，按当前 TDM-GCC 64 位 Release 保存即可。Linux/macOS 去掉 `.exe` 后缀并用 `./build/vocab_analysis` 运行。
+
+运行后输入 `1`，再输入样例路径 `data/sample_text.txt` 加载7条记录；随后可选 `2` 显示、`3` 查询、`8` 统计、`9` 任意行分析、`10` 保存，`0` 退出。文件中有意留出编号缺口，最大编号为8，新增记录会分配9。
+
+## 样例数据与文件格式
+
+`data/sample_text.txt` 是 UTF-8 纯文本，每行一条记录，格式为“十进制正整数编号 + 一个制表符 + 原文”。正文可以为空，可以包含中文、空格、标点、数字和额外制表符。读取兼容 CRLF 和末行无换行，保存统一为 LF。空物理行、缺少制表符、编号非正整数/溢出、重复编号、嵌入 NUL 的文件会被拒绝并报告行号，且不破坏已经加载的链表。
+
+统计口径：只把 ASCII `A-Z`、`a-z` 计入字母；连续的 ASCII 字母段算一个单词；大小写转换是大小写互换，其余字节原样保留。例如 `Hello, 世界! I have 2 books.` 大写2、小写13、单词4，互换为 `hELLO, 世界! i HAVE 2 BOOKS.`。
+
+## 小组成员与分工
+
+| 成员 | GitHub | 负责内容 |
+|---|---|---|
+| 鲁宇轩（组长） | Luyuxuan666 | 场景定义、单链表底层、编号分配、正文替换、主菜单框架与最终集成；补齐文件读写模块并完成整体联调 |
+| 张子宸 | zzc063 | `text_analysis`、`stats`：ASCII 统计口径、大小写互换、单词计数、指标重算、稳定插入排序、汇总统计、菜单7～9接入及内存检测 |
+| 赵子煜 | zhao371326 | `crud_ui`：全部显示、查询、增加、确认删除、修改、严格输入校验、单元/端到端测试与开发记录 |
+| 张鹏通 | zhangpengtong | 原定数据文件格式、样例与文件读写方向；截至本次整合，远端尚未检出新提交，后续需本人补齐自己的实际贡献与讲解 |
+
+修改版说明未强制AI说明附录，不再以“AI使用说明”作为交付项；项目坚持记录真实作者、真实提交和可核验测试，不把自动生成内容伪造成个人经历。
+
+## 文件读写模块（最终整合补齐）
+
+`include/file_io.h`、`src/file_io.c` 提供动态读行、文件格式校验、加载原子替换、规范保存、状态信息和菜单1/10交互。Windows 下 UTF-8 路径转 UTF-16 后打开文件，支持中文及带空格路径；Linux/macOS 直接使用 UTF-8 路径。`tests/test_file_io_integration.py` 验证加载/显示/查询/增加/修改/删除/排序/统计/保存/重读的完整流程及取消、EOF、坏文件、长行、Unicode路径等，参考环境108项断言全部通过。
+
+## 自动化回归
+
+完整程序编译后，可运行：
+
+```powershell
+python tests/test_member_b_integration.py build\vocab_analysis.exe
+python tests/test_crud_integration.py build\vocab_analysis.exe
+python tests/test_file_io_integration.py build\vocab_analysis.exe
+```
+
+GitHub Actions 工作流 `.github/workflows/member-b-tests.yml` 同时运行成员B/D的C单元测试、三套Python端到端回归以及 ASan/UBSan 联合回归。测试脚本与临时夹具不是最终提交给老师的全部测试证据，各成员仍应填写自己的真实运行记录。
 
 ## 成员B模块：文本分析与统计排序
 
