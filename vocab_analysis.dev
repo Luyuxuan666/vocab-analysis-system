@@ -27,12 +27,13 @@ Folders=
 IncludeVersionInfo=0
 SupportXPThemes=0
 CompilerSet=MinGW GCC 4.9.2 64-bit
-UnitCount=5
+UnitCount=6
 Unit1=src\main.c
 Unit2=src\list.c
 Unit3=src\crud_ui.c
 Unit4=src\text_analysis.c
 Unit5=src\stats.c
+Unit6=src\file_io.c
 
 [Unit1]
 FileName=src\main.c
@@ -68,6 +69,14 @@ BuildCmd=
 
 [Unit5]
 FileName=src\stats.c
+Compile=1
+Link=1
+Priority=1000
+OverrideBuildCmd=0
+BuildCmd=
+
+[Unit6]
+FileName=src\file_io.c
 Compile=1
 Link=1
 Priority=1000

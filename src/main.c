@@ -3,6 +3,7 @@
 #include <string.h>
 
 #include "crud_ui.h"
+#include "file_io.h"
 #include "list.h"
 #include "stats.h"
 #include "text_analysis.h"
@@ -84,12 +85,6 @@ static int read_menu_choice(int *choice)
     return 1;
 }
 
-static void print_not_integrated(void)
-{
-    printf("This function is planned for the next integration step "
-           "and is not available yet.\n");
-}
-
 int main(void)
 {
     Record *head = NULL;
@@ -119,9 +114,22 @@ int main(void)
             case 0:
                 running = 0;
                 break;
-            case 1:
+            case 1: {
+                FileIoStatus load_status =
+                    file_load_command(&head, stdin, stdout);
+
+                if (load_status == FILE_IO_INPUT_CLOSED) {
+                    printf("\nInput closed. Exiting.\n");
+                    running = 0;
+                }
+                break;
+            }
             case 10:
-                print_not_integrated();
+                if (file_save_command(head, stdin, stdout)
+                    == FILE_IO_INPUT_CLOSED) {
+                    printf("\nInput closed. Exiting.\n");
+                    running = 0;
+                }
                 break;
             case 2:
                 (void)crud_show_all(head, stdout);
