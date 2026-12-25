@@ -16,6 +16,8 @@ on:
       - "src/main.c"
       - "tests/test_text_analysis.c"
       - "tests/test_stats.c"
+      - "tests/test_crud_*.c"
+      - "tests/test_crud_integration.py"
       - "tests/test_member_b_integration.py"
   pull_request:
     paths:
@@ -32,6 +34,8 @@ on:
       - "src/main.c"
       - "tests/test_text_analysis.c"
       - "tests/test_stats.c"
+      - "tests/test_crud_*.c"
+      - "tests/test_crud_integration.py"
       - "tests/test_member_b_integration.py"
   workflow_dispatch:
 
@@ -63,9 +67,9 @@ jobs:
             -o build/test_stats
           ./build/test_stats
 
-      - name: Build and run existing CRUD member tests
+      - name: Build and run CRUD member unit tests
         run: |
-          for name in test_crud_show_all test_crud_query test_crud_add test_crud_delete; do
+          for name in test_crud_show_all test_crud_query test_crud_add test_crud_delete test_crud_modify; do
             gcc -std=c99 -Wall -Wextra -Wpedantic -Werror -O2 -Iinclude \
               "tests/${name}.c" src/crud_ui.c src/list.c src/text_analysis.c \
               -o "build/${name}"
@@ -90,6 +94,9 @@ jobs:
 
       - name: Run integrated add/sort/summary/delete session tests
         run: python3 tests/test_member_b_integration.py build/vocab_analysis
+
+      - name: Run CRUD member end-to-end session tests
+        run: python3 tests/test_crud_integration.py build/vocab_analysis
 
   gcc-c99-sanitizers:
     runs-on: ubuntu-latest
@@ -117,6 +124,16 @@ jobs:
             -o build/sanitized/test_stats
           ./build/sanitized/test_stats
 
+      - name: Build and run CRUD member unit tests with ASan and UBSan
+        run: |
+          for name in test_crud_show_all test_crud_query test_crud_add test_crud_delete test_crud_modify; do
+            gcc -std=c99 -Wall -Wextra -Wpedantic -Werror -g -O1 \
+              -fsanitize=address,undefined -fno-omit-frame-pointer -Iinclude \
+              "tests/${name}.c" src/crud_ui.c src/list.c src/text_analysis.c \
+              -o "build/sanitized/${name}"
+            "./build/sanitized/${name}"
+          done
+
       - name: Run menus 8 and 9 smoke test with ASan and UBSan
         run: |
           gcc -std=c99 -Wall -Wextra -Wpedantic -Werror -g -O1 \
@@ -129,3 +146,6 @@ jobs:
 
       - name: Run integrated member B session tests with ASan and UBSan
         run: python3 tests/test_member_b_integration.py build/sanitized/vocab_analysis
+
+      - name: Run CRUD member end-to-end tests with ASan and UBSan
+        run: python3 tests/test_crud_integration.py build/sanitized/vocab_analysis
