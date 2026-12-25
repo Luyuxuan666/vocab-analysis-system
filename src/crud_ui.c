@@ -368,3 +368,69 @@ CrudStatus crud_delete_by_id(Record **head, FILE *in, FILE *out)
     fprintf(out, "Records remaining: %d.\n", list_count(*head));
     return CRUD_STATUS_OK;
 }
+
+CrudStatus crud_modify_record(Record *head, FILE *in, FILE *out)
+{
+    CrudStatus status;
+    Record *match;
+    char *text = NULL;
+    int id = 0;
+
+    if (in == NULL || out == NULL) {
+        return CRUD_STATUS_INVALID_ARGUMENT;
+    }
+    if (head == NULL) {
+        fprintf(out, "\nNo records found. The list is empty.\n");
+        return CRUD_STATUS_NOT_FOUND;
+    }
+
+    status = read_record_id(in, out,
+                            "Enter record ID to modify (0 to cancel): ", &id);
+    if (status == CRUD_STATUS_CANCELLED) {
+        fprintf(out, "Modify cancelled. No changes were made.\n");
+        return status;
+    }
+    if (status != CRUD_STATUS_OK) {
+        return status;
+    }
+
+    match = list_find_by_id(head, id);
+    if (match == NULL) {
+        fprintf(out, "No record found with ID %d.\n", id);
+        return CRUD_STATUS_NOT_FOUND;
+    }
+
+    fprintf(out, "\nCurrent record:\n");
+    crud_print_record(out, match);
+    fprintf(out, "Enter the new text (empty line is allowed): ");
+    fflush(out);
+
+    status = read_text_line(in, &text);
+    if (status == CRUD_STATUS_INPUT_CLOSED) {
+        fputc('\n', out);
+        return status;
+    }
+    if (status == CRUD_STATUS_OUT_OF_MEMORY) {
+        fprintf(out, "\nOut of memory while reading the new text. "
+                     "The original record was kept.\n");
+        return status;
+    }
+    if (status == CRUD_STATUS_IO_ERROR) {
+        fprintf(out, "\nError while reading the new text. "
+                     "The original record was kept.\n");
+        return status;
+    }
+
+    if (!record_set_text(match, text)) {
+        free(text);
+        fprintf(out, "\nFailed to replace the text. "
+                     "The original record was kept.\n");
+        return CRUD_STATUS_OUT_OF_MEMORY;
+    }
+    free(text);
+    record_recompute(match);
+
+    fprintf(out, "Record updated successfully.\n");
+    crud_print_record(out, match);
+    return CRUD_STATUS_OK;
+}

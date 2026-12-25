@@ -51,4 +51,11 @@ CrudStatus crud_add_record(Record **head, FILE *in, FILE *out);
  */
 CrudStatus crud_delete_by_id(Record **head, FILE *in, FILE *out);
 
+/*
+ * 交互式修改指定编号记录的原文，允许把原文改为空行。
+ * 找到记录后先显示旧内容，成功替换后立即重新计算三项指标；
+ * 输入结束、查找失败或替换失败时保留原记录，不留下部分更新。
+ */
+CrudStatus crud_modify_record(Record *head, FILE *in, FILE *out);
+
 #endif
