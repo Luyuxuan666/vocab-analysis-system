@@ -12,7 +12,7 @@
 | F04 | `valid_extra_tabs.txt` | `8<TAB>a<TAB>b<TAB>c<LF>` | 正文为 `a<TAB>b<TAB>c` |
 | F05 | `valid_leading_zero.txt` | `0007<TAB>x<LF>` | 编号 7；保存为 `7<TAB>x<LF>` |
 | F06 | `valid_max_id.txt` | `2147483647<TAB>x<LF>` | 可加载；之后新增应提示编号耗尽 |
-| F07 | `valid_long_line.txt` | 正文 5000 个 a、一个空格、5000 个 z | 加载成功；大写 5000、小写 5000、单词 2 |
+| F07 | `valid_long_line.txt` | 正文 5000 个 a、一个空格、5000 个 z | 加载成功；大写 0、小写 10000、单词 2 |
 | F08 | `valid_empty_file.txt` | 0 字节 | 加载 0 条；替换为空链表 |
 | F09 | `invalid_blank_line.txt` | 第 2 行为空物理行 | 格式错误；行号 2 |
 | F10 | `invalid_missing_tab.txt` | `1 hello<LF>` | 格式错误；行号 1 |
