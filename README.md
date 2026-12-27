@@ -50,6 +50,7 @@ gcc -std=c99 -Wall -Wextra -Wpedantic -O2 -Iinclude `
 |---|---|---|
 | 鲁宇轩（组长） | Luyuxuan666 | 场景定义、单链表底层、编号分配、正文替换、主菜单框架与最终集成；补齐文件读写模块并完成整体联调 |
 | 张子宸 | zzc063 | `text_analysis`、`stats`：ASCII 统计口径、大小写互换、单词计数、指标重算、稳定插入排序、汇总统计、菜单7～9接入及内存检测 |
+| 张鹏通 | zhangpengtong | 数据格式文档、样例与边界夹具、文件读写独立单元测试、测试记录与报告素材 |
 | 赵子煜 | zhao371326 | `crud_ui`：全部显示、查询、增加、确认删除、修改、严格输入校验、单元/端到端测试与开发记录 |
 
 修改版说明未强制AI说明附录，不再以“AI使用说明”作为交付项；项目坚持记录真实作者、真实提交和可核验测试，不把自动生成内容伪造成个人经历。
@@ -68,7 +69,7 @@ python tests/test_crud_integration.py build\vocab_analysis.exe
 python tests/test_file_io_integration.py build\vocab_analysis.exe
 ```
 
-GitHub Actions 工作流 `.github/workflows/member-b-tests.yml` 同时运行成员B/D的C单元测试、三套Python端到端回归以及 ASan/UBSan 联合回归。测试脚本与临时夹具不是最终提交给老师的全部测试证据，各成员仍应填写自己的真实运行记录。
+GitHub Actions 工作流 `.github/workflows/member-b-tests.yml` 同时运行成员B/C/D的C单元测试、三套Python端到端回归以及 ASan/UBSan 联合回归。测试脚本与临时夹具不是最终提交给老师的全部测试证据，各成员仍应填写自己的真实运行记录。
 
 ## 成员B模块：文本分析与统计排序
 
@@ -80,7 +81,7 @@ GitHub Actions 工作流 `.github/workflows/member-b-tests.yml` 同时运行成�
 | `include/stats.h`、`src/stats.c` | 汇总统计、四种字段的稳定插入排序、菜单7排序交互、菜单8汇总输出 |
 | `tests/test_text_analysis.c` | 文本规则、边界输入、任意行分析和长行测试 |
 | `tests/test_stats.c` | 汇总、排序稳定性、非法输入和交互测试 |
-| `tests/test_member_b_integration.py` | 通过完整控制台程序联调新增、显示、排序、汇总、删除和EOF处理 |
+| `tests/test_member_b_integration.py` | 通过完整控制台程序联调新增、显示、排序、汇总、删除、真实样例文件加载、修改重算、保存重读和EOF处理 |
 | `docs/design-member-b-text-stats.md` | 模块接口、算法和边界设计 |
 
 统计只认 ASCII 英文字母，连续的 ASCII 字母串算一个单词，大小写转换采用互换。排序只调整单链表的 `next` 指针，关键字相等时保持原相对顺序。
@@ -98,7 +99,7 @@ gcc -std=c99 -Wall -Wextra -Wpedantic -Werror -O2 -Iinclude tests/test_stats.c s
 python tests/test_member_b_integration.py build\vocab_analysis.exe
 ```
 
-Dev-C++ 工程已加入 `src/text_analysis.c`、`src/stats.c` 和 `src/crud_ui.c`，并已接入菜单 2～9：显示、查询、新增、删除、修改、排序、汇总统计、任意行分析。文件加载保存（菜单 1、10）仍待集成。上面的界面集成测试需先按“五个 `.c` 源文件”编译生成 `build\vocab_analysis.exe`。
+Dev-C++ 工程已加入 `src/text_analysis.c`、`src/stats.c`、`src/crud_ui.c`、`src/file_io.c` 等全部六个 `.c` 源文件，菜单 1～10 已全部接入。上面的界面集成测试需先按“编译运行”一节的命令生成 `build\vocab_analysis.exe`。
 
 ## 成员D模块：查询与 CRUD 交互
 
@@ -120,7 +121,7 @@ Dev-C++ 工程已加入 `src/text_analysis.c`、`src/stats.c` 和 `src/crud_ui.c
 
 ### 单独运行成员D测试
 
-在仓库根目录、已按上面的五个 `.c` 源文件生成 `build\vocab_analysis.exe` 后执行：
+在仓库根目录、已按上面的“编译运行”生成 `build\vocab_analysis.exe` 后执行：
 
 ```powershell
 $tests = 'test_crud_show_all','test_crud_query','test_crud_add','test_crud_delete','test_crud_modify'
