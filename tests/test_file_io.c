@@ -14,6 +14,12 @@
 #include <stdlib.h>
 #include <string.h>
 
+#ifdef _WIN32
+#define WIN32_LEAN_AND_MEAN
+#include <windows.h>
+#include <wchar.h>
+#endif
+
 #include "file_io.h"
 #include "list.h"
 
@@ -21,6 +27,7 @@
 #define EMPTY_TMP "test_file_io_empty_tmp.txt"
 #define ORDER_TMP "test_file_io_order_tmp.txt"
 #define CMD_TMP "test_file_io_command_tmp.txt"
+#define UTF8_TMP "test_file_io_中文 路径.txt"
 
 static int failures = 0;
 
@@ -601,6 +608,35 @@ static int open_pair(FILE **in, const char *text, size_t length, FILE **out)
     return 1;
 }
 
+static int remove_utf8_path(const char *path)
+{
+#ifdef _WIN32
+    int needed;
+    wchar_t *wide;
+    int result;
+
+    needed = MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, path, -1,
+                                 NULL, 0);
+    if (needed <= 0) {
+        return -1;
+    }
+    wide = (wchar_t *)malloc((size_t)needed * sizeof(wchar_t));
+    if (wide == NULL) {
+        return -1;
+    }
+    if (MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, path, -1,
+                            wide, needed) <= 0) {
+        free(wide);
+        return -1;
+    }
+    result = _wremove(wide);
+    free(wide);
+    return result;
+#else
+    return remove(path);
+#endif
+}
+
 static void test_save_roundtrip(void)
 {
     Record *head = load_ok("data/sample_text.txt", 7, "save round-trip");
@@ -800,6 +836,90 @@ static void test_save_command_paths(void)
     list_free(&head);
 }
 
+static void test_utf8_space_path_roundtrip(void)
+{
+    Record *head = NULL;
+    Record *node;
+    Record *loaded = NULL;
+    int saved = -1;
+    int count = -1;
+    int error_line = -1;
+    FileIoStatus status;
+
+    node = record_create(1, "Hello 中文");
+    check(node != NULL, "UTF-8 path test should create a record");
+    if (node != NULL) {
+        if (list_append(&head, node) != 1) {
+            record_destroy(node);
+            check(0, "UTF-8 path test should append the record");
+        }
+    }
+
+    remove_utf8_path(UTF8_TMP);
+    status = file_save_records(UTF8_TMP, head, &saved);
+    check(status == FILE_IO_OK, "UTF-8/space path should save");
+    check(saved == 1, "UTF-8/space save should report 1 record");
+
+    status = file_load_records(UTF8_TMP, &loaded, &count, &error_line);
+    check(status == FILE_IO_OK, "UTF-8/space path should load");
+    check(count == 1 && list_count(loaded) == 1,
+          "UTF-8/space load should keep 1 record");
+    check_record_text(loaded, 1, "Hello 中文", "UTF-8 space path");
+    check_record_metrics(loaded, 1, 1, 4, 1, "UTF-8 space path");
+
+    list_free(&loaded);
+    remove_utf8_path(UTF8_TMP);
+    list_free(&head);
+}
+
+static void test_utf8_command_path(void)
+{
+    Record *head = NULL;
+    Record *node;
+    Record *loaded = NULL;
+    FILE *in = NULL;
+    FILE *out = NULL;
+    FileIoStatus status;
+    const char quoted[] = "\"test_file_io_中文 路径.txt\"\n";
+
+    node = record_create(2, "Command 中文");
+    check(node != NULL, "UTF-8 command test should create a record");
+    if (node != NULL) {
+        if (list_append(&head, node) != 1) {
+            record_destroy(node);
+            check(0, "UTF-8 command test should append the record");
+        }
+    }
+
+    remove_utf8_path(UTF8_TMP);
+    if (!open_pair(&in, quoted, sizeof quoted - 1u, &out)) {
+        list_free(&head);
+        return;
+    }
+    status = file_save_command(head, in, out);
+    check(status == FILE_IO_OK, "quoted UTF-8 save path should succeed");
+    fclose(in);
+    fclose(out);
+
+    in = NULL;
+    out = NULL;
+    if (!open_pair(&in, quoted, sizeof quoted - 1u, &out)) {
+        remove_utf8_path(UTF8_TMP);
+        list_free(&head);
+        return;
+    }
+    status = file_load_command(&loaded, in, out);
+    check(status == FILE_IO_OK, "quoted UTF-8 load path should succeed");
+    check(list_count(loaded) == 1, "UTF-8 command load should keep 1 record");
+    check_record_text(loaded, 2, "Command 中文", "UTF-8 command path");
+    fclose(in);
+    fclose(out);
+
+    list_free(&loaded);
+    remove_utf8_path(UTF8_TMP);
+    list_free(&head);
+}
+
 int main(void)
 {
     test_read_line_basic();
@@ -821,11 +941,14 @@ int main(void)
     test_save_order();
     test_load_command_paths();
     test_save_command_paths();
+    test_utf8_space_path_roundtrip();
+    test_utf8_command_path();
 
     remove(SAVE_TMP);
     remove(EMPTY_TMP);
     remove(ORDER_TMP);
     remove(CMD_TMP);
+    remove_utf8_path(UTF8_TMP);
 
     if (failures == 0) {
         printf("All file I/O read/load/save tests passed.\n");
