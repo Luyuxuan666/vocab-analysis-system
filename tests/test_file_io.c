@@ -1,5 +1,6 @@
 /*
- * Unit tests for file_read_line and file_load_records.
+ * Unit tests for file_read_line, file_load_records, file_save_records and
+ * the load/save menu command wrappers.
  *
  * Run from the repository root, for example:
  *   gcc -std=c99 -Wall -Wextra -Wpedantic -Werror -O2 -Iinclude \
@@ -15,6 +16,11 @@
 
 #include "file_io.h"
 #include "list.h"
+
+#define SAVE_TMP "test_file_io_save_tmp.txt"
+#define EMPTY_TMP "test_file_io_empty_tmp.txt"
+#define ORDER_TMP "test_file_io_order_tmp.txt"
+#define CMD_TMP "test_file_io_command_tmp.txt"
 
 static int failures = 0;
 
@@ -177,6 +183,34 @@ static void test_read_line_cr_preserved(void)
     free(line);
 
     fclose(stream);
+}
+
+static void test_crlf_fixture_bytes(void)
+{
+    FILE *file;
+    unsigned char buffer[32];
+    size_t got;
+
+    file = fopen("data/fixtures/valid_crlf_no_final_lf.txt", "rb");
+    check(file != NULL, "CRLF fixture should open");
+    if (file != NULL) {
+        got = fread(buffer, 1, sizeof buffer, file);
+        fclose(file);
+        check(got == 16u, "CRLF fixture should be 16 bytes");
+        check(got >= 9u && buffer[7] == '\r' && buffer[8] == '\n',
+              "CRLF fixture should contain CRLF after the first line");
+        check(got == 16u && buffer[15] == 'd',
+              "CRLF fixture should not end with a newline");
+    }
+
+    file = fopen("data/fixtures/invalid_cr_only_line.txt", "rb");
+    check(file != NULL, "CR-only fixture should open");
+    if (file != NULL) {
+        got = fread(buffer, 1, sizeof buffer, file);
+        fclose(file);
+        check(got == 2u && buffer[0] == '\r' && buffer[1] == '\n',
+              "CR-only fixture should contain CRLF");
+    }
 }
 
 static void test_read_line_null_stream(void)
@@ -473,12 +507,306 @@ static void test_load_errors(void)
     check(status == FILE_IO_ERR_ARGUMENT, "NULL head pointer should be rejected");
 }
 
+static int files_equal(const char *left_path, const char *right_path)
+{
+    FILE *left = fopen(left_path, "rb");
+    FILE *right = fopen(right_path, "rb");
+    int equal = 1;
+
+    if (left == NULL || right == NULL) {
+        if (left != NULL) {
+            fclose(left);
+        }
+        if (right != NULL) {
+            fclose(right);
+        }
+        return 0;
+    }
+
+    for (;;) {
+        int a = fgetc(left);
+        int b = fgetc(right);
+
+        if (a != b) {
+            equal = 0;
+            break;
+        }
+        if (a == EOF) {
+            break;
+        }
+    }
+
+    fclose(left);
+    fclose(right);
+    return equal;
+}
+
+static int file_has_text(const char *path, const char *expected)
+{
+    FILE *file = fopen(path, "rb");
+    size_t expected_length = strlen(expected);
+    char *buffer;
+    size_t got;
+    int equal;
+
+    if (file == NULL) {
+        return 0;
+    }
+    buffer = (char *)malloc(expected_length + 1u);
+    if (buffer == NULL) {
+        fclose(file);
+        return 0;
+    }
+    got = fread(buffer, 1, expected_length + 1u, file);
+    equal = (got == expected_length
+             && memcmp(buffer, expected, expected_length) == 0
+             && fgetc(file) == EOF);
+    free(buffer);
+    fclose(file);
+    return equal;
+}
+
+static long file_size(const char *path)
+{
+    FILE *file = fopen(path, "rb");
+    long size;
+
+    if (file == NULL) {
+        return -1;
+    }
+    if (fseek(file, 0, SEEK_END) != 0) {
+        fclose(file);
+        return -1;
+    }
+    size = ftell(file);
+    fclose(file);
+    return size;
+}
+
+static int open_pair(FILE **in, const char *text, size_t length, FILE **out)
+{
+    *in = make_stream(text, length);
+    *out = tmpfile();
+    if (*in == NULL || *out == NULL) {
+        if (*in != NULL) {
+            fclose(*in);
+        }
+        if (*out != NULL) {
+            fclose(*out);
+        }
+        *in = NULL;
+        *out = NULL;
+        return 0;
+    }
+    return 1;
+}
+
+static void test_save_roundtrip(void)
+{
+    Record *head = load_ok("data/sample_text.txt", 7, "save round-trip");
+    int saved = -1;
+    FileIoStatus status;
+
+    if (head == NULL) {
+        return;
+    }
+
+    remove(SAVE_TMP);
+    status = file_save_records(SAVE_TMP, head, &saved);
+    check(status == FILE_IO_OK, "sample should save");
+    check(saved == 7, "save should report 7 records");
+    check(files_equal("data/sample_text.txt", SAVE_TMP),
+          "saved sample should match the input bytes");
+
+    {
+        Record *reloaded = NULL;
+        int count = -1;
+        int error_line = -1;
+
+        status = file_load_records(SAVE_TMP, &reloaded, &count, &error_line);
+        check(status == FILE_IO_OK && count == 7 && error_line == 0,
+              "saved sample should reload");
+        check(list_count(reloaded) == 7,
+              "reloaded sample should contain 7 records");
+        check_record_text(reloaded, 8,
+                          "Tab\tseparated\twords stay intact.",
+                          "reloaded sample");
+        check_record_metrics(reloaded, 1, 3, 19, 6, "reloaded sample");
+        list_free(&reloaded);
+    }
+
+    remove(SAVE_TMP);
+    list_free(&head);
+}
+
+static void test_save_empty_list(void)
+{
+    int saved = -1;
+    long size;
+
+    remove(EMPTY_TMP);
+    check(file_save_records(EMPTY_TMP, NULL, &saved) == FILE_IO_OK,
+          "empty list should save");
+    check(saved == 0, "empty list should report 0 saved records");
+    size = file_size(EMPTY_TMP);
+    check(size == 0, "empty list should produce a 0-byte file");
+    remove(EMPTY_TMP);
+}
+
+static void test_save_errors(void)
+{
+    int saved = -1;
+    FileIoStatus status;
+
+    saved = -1;
+    status = file_save_records(NULL, NULL, &saved);
+    check(status == FILE_IO_ERR_ARGUMENT,
+          "NULL save path should be rejected");
+    check(saved == 0, "NULL save path should set saved_count to 0");
+
+    saved = -1;
+    status = file_save_records("", NULL, &saved);
+    check(status == FILE_IO_ERR_ARGUMENT,
+          "empty save path should be rejected");
+    check(saved == 0, "empty save path should set saved_count to 0");
+
+    saved = -1;
+    status = file_save_records("test_file_io_missing_dir/out.txt", NULL,
+                               &saved);
+    check(status == FILE_IO_ERR_OPEN,
+          "missing output directory should report open failure");
+    check(saved == 0, "failed open should set saved_count to 0");
+}
+
+static void test_save_order(void)
+{
+    Record *head = NULL;
+    Record *node;
+    int saved = -1;
+    FileIoStatus status;
+
+    node = record_create(2, "second");
+    check(node != NULL, "order test should create ID 2");
+    if (node != NULL) {
+        if (list_append(&head, node) != 1) {
+            record_destroy(node);
+            check(0, "order test should append ID 2");
+        }
+    }
+
+    node = record_create(1, "first");
+    check(node != NULL, "order test should create ID 1");
+    if (node != NULL) {
+        if (list_append(&head, node) != 1) {
+            record_destroy(node);
+            check(0, "order test should append ID 1");
+        }
+    }
+
+    remove(ORDER_TMP);
+    status = file_save_records(ORDER_TMP, head, &saved);
+    check(status == FILE_IO_OK, "order test should save");
+    check(saved == 2, "order test should report 2 records");
+    check(file_has_text(ORDER_TMP, "2\tsecond\n1\tfirst\n"),
+          "save should preserve the current list order");
+    remove(ORDER_TMP);
+    list_free(&head);
+}
+
+static void test_load_command_paths(void)
+{
+    Record *head = NULL;
+    FILE *in = NULL;
+    FILE *out = NULL;
+    FileIoStatus status;
+    const char quoted[] = "\"data/fixtures/valid_basic.txt\"\n";
+
+    if (!open_pair(&in, quoted, sizeof quoted - 1u, &out)) {
+        return;
+    }
+    status = file_load_command(&head, in, out);
+    check(status == FILE_IO_OK, "quoted load path should succeed");
+    check(list_count(head) == 3,
+          "quoted load path should load 3 records");
+    fclose(in);
+    fclose(out);
+    list_free(&head);
+
+    if (!open_pair(&in, "\n", 1u, &out)) {
+        return;
+    }
+    status = file_load_command(&head, in, out);
+    check(status == FILE_IO_CANCELLED, "empty load path should cancel");
+    check(head == NULL, "cancelled load should keep the list empty");
+    fclose(in);
+    fclose(out);
+    list_free(&head);
+
+    if (!open_pair(&in, "", 0u, &out)) {
+        return;
+    }
+    status = file_load_command(&head, in, out);
+    check(status == FILE_IO_INPUT_CLOSED,
+          "EOF at the load path should report input closed");
+    fclose(in);
+    fclose(out);
+    list_free(&head);
+}
+
+static void test_save_command_paths(void)
+{
+    Record *head = load_ok("data/fixtures/valid_basic.txt", 3, "save command");
+    FILE *in = NULL;
+    FILE *out = NULL;
+    FileIoStatus status;
+    const char quoted[] = "\"test_file_io_command_tmp.txt\"\n";
+
+    if (head == NULL) {
+        return;
+    }
+
+    remove(CMD_TMP);
+    if (!open_pair(&in, quoted, sizeof quoted - 1u, &out)) {
+        list_free(&head);
+        return;
+    }
+    status = file_save_command(head, in, out);
+    check(status == FILE_IO_OK, "quoted save path should succeed");
+    check(files_equal("data/fixtures/valid_basic.txt", CMD_TMP),
+          "save command should write the current list");
+    fclose(in);
+    fclose(out);
+    remove(CMD_TMP);
+
+    if (!open_pair(&in, "\n", 1u, &out)) {
+        list_free(&head);
+        return;
+    }
+    status = file_save_command(head, in, out);
+    check(status == FILE_IO_CANCELLED, "empty save path should cancel");
+    fclose(in);
+    fclose(out);
+
+    if (!open_pair(&in, "", 0u, &out)) {
+        list_free(&head);
+        return;
+    }
+    status = file_save_command(head, in, out);
+    check(status == FILE_IO_INPUT_CLOSED,
+          "EOF at the save path should report input closed");
+    fclose(in);
+    fclose(out);
+
+    list_free(&head);
+}
+
 int main(void)
 {
     test_read_line_basic();
     test_read_line_lengths();
     test_read_line_embedded_nul();
     test_read_line_cr_preserved();
+    test_crlf_fixture_bytes();
     test_read_line_null_stream();
     test_read_line_optional_outputs();
     test_load_valid_fixtures();
@@ -487,11 +815,22 @@ int main(void)
     test_load_optional_outputs();
     test_load_invalid_fixtures();
     test_load_errors();
+    test_save_roundtrip();
+    test_save_empty_list();
+    test_save_errors();
+    test_save_order();
+    test_load_command_paths();
+    test_save_command_paths();
+
+    remove(SAVE_TMP);
+    remove(EMPTY_TMP);
+    remove(ORDER_TMP);
+    remove(CMD_TMP);
 
     if (failures == 0) {
-        printf("All file I/O read/load tests passed.\n");
+        printf("All file I/O read/load/save tests passed.\n");
         return 0;
     }
-    printf("%d file I/O read/load test(s) failed.\n", failures);
+    printf("%d file I/O read/load/save test(s) failed.\n", failures);
     return 1;
 }
