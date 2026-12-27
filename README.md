@@ -83,6 +83,7 @@ GitHub Actions 工作流 `.github/workflows/member-b-tests.yml` 同时运行成�
 | `tests/test_stats.c` | 汇总、排序稳定性、非法输入和交互测试 |
 | `tests/test_member_b_integration.py` | 通过完整控制台程序联调新增、显示、排序、汇总、删除、真实样例文件加载、修改重算、保存重读和EOF处理 |
 | `docs/design-member-b-text-stats.md` | 模块接口、算法和边界设计 |
+| `deliverables/member-b/` | 成员B个人提交材料：可编辑报告送审稿Word/PDF、函数调用图、个人讲解提纲PPT、逐页讲稿、贡献与提交证据清单 |
 
 统计只认 ASCII 英文字母，连续的 ASCII 字母串算一个单词，大小写转换采用互换。排序只调整单链表的 `next` 指针，关键字相等时保持原相对顺序。
 
