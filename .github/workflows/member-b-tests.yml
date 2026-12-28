@@ -22,6 +22,7 @@ on:
       - "tests/test_crud_integration.py"
       - "tests/test_member_b_integration.py"
       - "tests/test_file_io_integration.py"
+      - "tests/test_file_io.c"
   pull_request:
     paths:
       - ".github/workflows/member-b-tests.yml"
@@ -43,6 +44,7 @@ on:
       - "tests/test_crud_integration.py"
       - "tests/test_member_b_integration.py"
       - "tests/test_file_io_integration.py"
+      - "tests/test_file_io.c"
   workflow_dispatch:
 
 permissions:
@@ -81,6 +83,13 @@ jobs:
               -o "build/${name}"
             "./build/${name}"
           done
+
+      - name: Build and run file I/O read/load unit tests
+        run: |
+          gcc -std=c99 -Wall -Wextra -Wpedantic -Werror -O2 -Iinclude \
+            tests/test_file_io.c src/file_io.c src/list.c src/text_analysis.c \
+            -o build/test_file_io
+          ./build/test_file_io
 
       - name: Build complete console program
         run: |
@@ -142,6 +151,14 @@ jobs:
               -o "build/sanitized/${name}"
             "./build/sanitized/${name}"
           done
+
+      - name: Build and run file I/O read/load unit tests with ASan and UBSan
+        run: |
+          gcc -std=c99 -Wall -Wextra -Wpedantic -Werror -g -O1 \
+            -fsanitize=address,undefined -fno-omit-frame-pointer -Iinclude \
+            tests/test_file_io.c src/file_io.c src/list.c src/text_analysis.c \
+            -o build/sanitized/test_file_io
+          ./build/sanitized/test_file_io
 
       - name: Run menus 8 and 9 smoke test with ASan and UBSan
         run: |

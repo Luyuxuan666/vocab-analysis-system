@@ -1,0 +1,4 @@
+# Keep the sample in canonical LF, and keep test fixtures byte-exact so
+# intentional CR/CRLF data is not rewritten on checkout.
+data/sample_text.txt text eol=lf
+data/fixtures/* -text
