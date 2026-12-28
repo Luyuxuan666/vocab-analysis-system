@@ -1,0 +1,76 @@
+name: Member D persistence boundary tests
+
+on:
+  push:
+    paths:
+      - ".github/workflows/member-d-persisted-tests.yml"
+      - "include/record.h"
+      - "include/list.h"
+      - "include/crud_ui.h"
+      - "include/file_io.h"
+      - "include/text_analysis.h"
+      - "include/stats.h"
+      - "src/main.c"
+      - "src/crud_ui.c"
+      - "src/list.c"
+      - "src/file_io.c"
+      - "src/text_analysis.c"
+      - "src/stats.c"
+      - "tests/test_crud_persisted_edges.py"
+  pull_request:
+    paths:
+      - ".github/workflows/member-d-persisted-tests.yml"
+      - "include/record.h"
+      - "include/list.h"
+      - "include/crud_ui.h"
+      - "include/file_io.h"
+      - "include/text_analysis.h"
+      - "include/stats.h"
+      - "src/main.c"
+      - "src/crud_ui.c"
+      - "src/list.c"
+      - "src/file_io.c"
+      - "src/text_analysis.c"
+      - "src/stats.c"
+      - "tests/test_crud_persisted_edges.py"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  gcc-c99-persisted-edges:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Build complete console program
+        run: |
+          mkdir -p build
+          gcc -std=c99 -Wall -Wextra -Wpedantic -Werror -O2 -Iinclude \
+            src/main.c src/list.c src/crud_ui.c src/file_io.c src/text_analysis.c src/stats.c \
+            -o build/vocab_analysis
+
+      - name: Run loaded-record persistence and ID-boundary session tests
+        run: python3 tests/test_crud_persisted_edges.py build/vocab_analysis
+
+  gcc-c99-persisted-edges-sanitizers:
+    runs-on: ubuntu-latest
+    env:
+      ASAN_OPTIONS: detect_leaks=1:halt_on_error=1
+      UBSAN_OPTIONS: halt_on_error=1:print_stacktrace=1
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Build complete console program with ASan and UBSan
+        run: |
+          mkdir -p build/sanitized
+          gcc -std=c99 -Wall -Wextra -Wpedantic -Werror -g -O1 \
+            -fsanitize=address,undefined -fno-omit-frame-pointer -Iinclude \
+            src/main.c src/list.c src/crud_ui.c src/file_io.c src/text_analysis.c src/stats.c \
+            -o build/sanitized/vocab_analysis
+
+      - name: Run loaded-record persistence tests with ASan and UBSan
+        run: python3 tests/test_crud_persisted_edges.py build/sanitized/vocab_analysis
