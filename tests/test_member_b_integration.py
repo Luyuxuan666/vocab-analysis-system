@@ -13,6 +13,7 @@ from __future__ import annotations
 import re
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 
@@ -167,6 +168,83 @@ def test_eof_during_sort() -> None:
     check("main program exits instead of looping at EOF", "Input closed. Exiting." in out and "Program ended." in out)
 
 
+def test_loaded_sample_sort_summary_and_round_trip() -> None:
+    sample = ROOT / "data" / "sample_text.txt"
+    source_lines = sample.read_text(encoding="utf-8").splitlines()
+    by_id = {int(line.split("\t", 1)[0]): line for line in source_lines}
+    expected_order = [4, 1, 5, 8, 2, 3, 6]
+
+    with tempfile.TemporaryDirectory(prefix="member_b_round_trip_") as tmp:
+        saved = Path(tmp) / "sorted_records.txt"
+        code, out, err = run_session(
+            ["1", "data/sample_text.txt", "8", "7", "2", "D", "10", str(saved), "0"]
+        )
+
+        check("load/sort/save session exits normally", code == 0, f"exit={code}\n{out}\n{err}")
+        check("load/sort/save session has no stderr output", err == "", err)
+        check("sample file loads seven records", "Loaded 7 record(s)" in out)
+        check(
+            "sample loaded metrics are recomputed correctly",
+            "Uppercase letters  : 3\n  Lowercase letters  : 19\n  Words              : 6" in out
+            and "Uppercase letters  : 0\n  Lowercase letters  : 0\n  Words              : 0" in out
+            and "Uppercase letters  : 1\n  Lowercase letters  : 26\n  Words              : 5" in out,
+        )
+        check_summary_values(
+            summary_block(out), records=7, upper=17, lower=92, letters=109,
+            words=30, average="4.29", max_id=4, max_words=9,
+        )
+        check("word-count descending sort succeeds", out.count("Records sorted successfully.") == 1)
+        check(
+            "loaded sample sorts stably to 4,1,5,8,2,3,6",
+            shown_ids(out) == expected_order,
+        )
+        check(
+            "save after sorting reports seven records",
+            out.count("Saved 7 record(s)") == 1,
+        )
+        expected_bytes = "".join(by_id[record_id] + "\n" for record_id in expected_order).encode("utf-8")
+        check(
+            "saved bytes follow current sorted order and canonical LF format",
+            saved.exists() and saved.read_bytes() == expected_bytes,
+            repr(saved.read_bytes()) if saved.exists() else "saved file missing",
+        )
+
+        code, out, err = run_session(["1", str(saved), "2", "8", "0"])
+        check("reloading saved file exits normally", code == 0, f"exit={code}\n{out}\n{err}")
+        check("reloading saved file has no stderr output", err == "", err)
+        check("saved file reloads seven records", "Loaded 7 record(s)" in out)
+        check(
+            "reloaded records keep sorted order 4,1,5,8,2,3,6",
+            shown_ids(out) == expected_order,
+        )
+        check_summary_values(
+            summary_block(out), records=7, upper=17, lower=92, letters=109,
+            words=30, average="4.29", max_id=4, max_words=9,
+        )
+
+
+def test_loaded_sample_modify_recompute_summary_and_sort() -> None:
+    code, out, err = run_session(
+        ["1", "data/sample_text.txt", "6", "4", "ABC abc XYZ", "8", "7", "2", "D", "0"]
+    )
+
+    check("load/modify/sort session exits normally", code == 0, f"exit={code}\n{out}\n{err}")
+    check("load/modify/sort session has no stderr output", err == "", err)
+    check(
+        "modifying loaded record recomputes all three metrics through record_recompute",
+        "Record updated successfully." in out
+        and "Uppercase letters  : 6\n  Lowercase letters  : 3\n  Words              : 3" in out,
+    )
+    check_summary_values(
+        summary_block(out), records=7, upper=22, lower=66, letters=88,
+        words=24, average="3.43", max_id=1, max_words=6,
+    )
+    check(
+        "sorting after modification reflects new word count and remains stable",
+        shown_ids(out) == [1, 5, 8, 2, 4, 3, 6],
+    )
+
+
 def main() -> int:
     if not EXE.exists():
         print(f"Executable not found: {EXE}")
@@ -177,6 +255,8 @@ def main() -> int:
     test_sort_lower_ascending()
     test_summary_and_delete_integration()
     test_eof_during_sort()
+    test_loaded_sample_sort_summary_and_round_trip()
+    test_loaded_sample_modify_recompute_summary_and_sort()
 
     print(f"\nSummary: {passed} passed, {failed} failed")
     return 0 if failed == 0 else 1
