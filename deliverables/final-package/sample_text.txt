@@ -1,0 +1,7 @@
+1	Hello, world! I am learning C.
+2	UPPER and lower 123, plus 中文!
+3	
+4	don't state-of-the-art abc123def 99Bottles
+5	Mixed CASE, 2026! A a Z z.
+6	你好，世界！123 ---
+8	Tab	separated	words stay intact.

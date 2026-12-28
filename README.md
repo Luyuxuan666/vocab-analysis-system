@@ -48,9 +48,9 @@ gcc -std=c99 -Wall -Wextra -Wpedantic -O2 -Iinclude `
 
 | 成员 | GitHub | 负责内容 |
 |---|---|---|
-| 鲁宇轩（组长） | Luyuxuan666 | 场景定义、单链表底层、编号分配、正文替换、主菜单框架与最终集成；补齐文件读写模块并完成整体联调 |
+| 鲁宇轩（组长） | Luyuxuan666 | 场景定义、单链表底层、编号分配、正文替换、主菜单框架与最终集成；补齐文件读写模块（代码实现）并完成最终整合 |
 | 张子宸 | zzc063 | `text_analysis`、`stats`：ASCII 统计口径、大小写互换、单词计数、指标重算、稳定插入排序、汇总统计、菜单7～9接入及内存检测 |
-| 张鹏通 | zhangpengtong | 数据格式文档、样例与边界夹具、文件读写独立单元测试、测试记录与报告素材 |
+| 张鹏通 | zhangpengtong | 负责文件模块文档、样例与边界夹具、文件读写 C 单元测试、CI 接入、开发日志、报告素材与讲解提纲；`file_io` 代码实现与最终整合由 A 完成 |
 | 赵子煜 | zhao371326 | `crud_ui`：全部显示、查询、增加、确认删除、修改、严格输入校验、单元/端到端测试与开发记录 |
 
 修改版说明未强制AI说明附录，不再以“AI使用说明”作为交付项；项目坚持记录真实作者、真实提交和可核验测试，不把自动生成内容伪造成个人经历。
@@ -58,6 +58,8 @@ gcc -std=c99 -Wall -Wextra -Wpedantic -O2 -Iinclude `
 ## 文件读写模块（最终整合补齐）
 
 `include/file_io.h`、`src/file_io.c` 提供动态读行、文件格式校验、加载原子替换、规范保存、状态信息和菜单1/10交互。Windows 下 UTF-8 路径转 UTF-16 后打开文件，支持中文及带空格路径；Linux/macOS 直接使用 UTF-8 路径。`tests/test_file_io_integration.py` 验证加载/显示/查询/增加/修改/删除/排序/统计/保存/重读的完整流程及取消、EOF、坏文件、长行、Unicode路径等，参考环境108项断言全部通过。
+
+成员C（张鹏通）补充了 `docs/数据文件格式.md`、`data/fixtures/` 的20个夹具和 `tests/test_file_io.c` 的函数级单元测试，覆盖动态读行、加载失败原子性、保存/重读、菜单路径的引号/取消/EOF以及 UTF-8 中文/空格路径；`.gitattributes` 固定样例 LF 和夹具字节。文件读写代码实现由 A 完成，C 的文档与测试不改变这一归属。
 
 ## 自动化回归
 
@@ -69,7 +71,14 @@ python tests/test_crud_integration.py build\vocab_analysis.exe
 python tests/test_file_io_integration.py build\vocab_analysis.exe
 ```
 
-GitHub Actions 工作流 `.github/workflows/member-b-tests.yml` 同时运行成员B/C/D的C单元测试、三套Python端到端回归以及 ASan/UBSan 联合回归。测试脚本与临时夹具不是最终提交给老师的全部测试证据，各成员仍应填写自己的真实运行记录。
+文件读写 C 单元测试（在仓库根目录执行，测试读取 `data/fixtures/` 和 `data/sample_text.txt` 的相对路径）：
+
+```powershell
+gcc -std=c99 -Wall -Wextra -Wpedantic -Werror -O2 -Iinclude tests/test_file_io.c src/file_io.c src/list.c src/text_analysis.c -o build/test_file_io.exe
+.\build\test_file_io.exe
+```
+
+GitHub Actions 工作流 `.github/workflows/member-b-tests.yml` 同时运行成员B/D的C单元测试、成员C的文件读写C单元测试、三套Python端到端回归以及 ASan/UBSan 联合回归。测试脚本与临时夹具不是最终提交给老师的全部测试证据，各成员仍应填写自己的真实运行记录。
 
 ## 成员B模块：文本分析与统计排序
 
