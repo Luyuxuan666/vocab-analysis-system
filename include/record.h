@@ -1,4 +1,4 @@
-#ifndef RECORD_H
+﻿#ifndef RECORD_H
 #define RECORD_H
 
 /* 单链表结点：保存一条文本记录及其统计指标。 */
